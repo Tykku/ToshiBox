@@ -18,6 +18,7 @@ namespace ToshiBox.Features
     {
         private readonly Config _config;
         private readonly Dictionary<nint, float> _originalX = new();
+        private readonly Dictionary<nint, ushort> _originalWidth = new();
         private bool _hooked;
         private bool _lbHooked;
         private string? _lbOriginalText;
@@ -58,6 +59,7 @@ namespace ToshiBox.Features
                 RestoreAll();
 
             _originalX.Clear();
+            _originalWidth.Clear();
         }
 
         public void Dispose()
@@ -114,7 +116,11 @@ namespace ToshiBox.Features
             addon->LimitBreakTextNode->SetText($"{_lbOriginalText} {percent}%");
         }
         
-        private void OnPartyListPreFinalize(AddonEvent type, AddonArgs args) => _originalX.Clear();
+        private void OnPartyListPreFinalize(AddonEvent type, AddonArgs args)
+        {
+            _originalX.Clear();
+            _originalWidth.Clear();
+        }
 
         private void OnPartyListPostDraw(AddonEvent type, AddonArgs args)
         {
@@ -123,10 +129,11 @@ namespace ToshiBox.Features
 
             if (!ShouldApply())
             {
-                if (_originalX.Count > 0)
+                if (_originalX.Count > 0 || _originalWidth.Count > 0)
                 {
                     RestoreAll();
                     _originalX.Clear();
+                    _originalWidth.Clear();
                 }
                 return;
             }
@@ -150,6 +157,7 @@ namespace ToshiBox.Features
             if (firstIcon == null || firstIcon->OwnerNode == null) return;
 
             var iconWidth = firstIcon->OwnerNode->Width;
+            var buffAreaStart = CacheOriginal((AtkResNode*)firstIcon->OwnerNode); // where the buffs used to begin
 
             for (var s = 0; s < 10; s++)
             {
@@ -159,6 +167,27 @@ namespace ToshiBox.Features
                 CacheOriginal(node); // remember the default X so disabling can restore it
                 node->SetPositionFloat(-5 - s * iconWidth, node->Y);
             }
+
+            // trim the hover/click area and highlights so they stop where the buffs used to start
+            TrimWidth((AtkResNode*)member.Collision, buffAreaStart);
+            TrimWidth((AtkResNode*)member.ClickFlash, buffAreaStart);
+            TrimWidth((AtkResNode*)member.TargetGlow, buffAreaStart);
+        }
+
+        private void TrimWidth(AtkResNode* node, float rightEdge)
+        {
+            if (node == null) return;
+
+            var addr = (nint)node;
+            if (!_originalWidth.TryGetValue(addr, out var width))
+            {
+                width = node->Width;
+                _originalWidth[addr] = width;
+            }
+
+            var trimmed = rightEdge - node->X;
+            if (trimmed <= 0 || trimmed >= width) return;
+            if (node->Width != (ushort)trimmed) node->SetWidth((ushort)trimmed);
         }
 
         private float CacheOriginal(AtkResNode* node)
@@ -179,6 +208,9 @@ namespace ToshiBox.Features
                 var node = (AtkResNode*)addr;
                 node->SetPositionFloat(x, node->Y);
             }
+
+            foreach (var (addr, w) in _originalWidth)
+                ((AtkResNode*)addr)->SetWidth(w);
         }
     }
 }

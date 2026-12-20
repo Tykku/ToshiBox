@@ -168,6 +168,13 @@ namespace ToshiBox.UI.Features
                     if (member.ClassJobIcon != null)
                         Row("  ClassJobIcon", $"X={member.ClassJobIcon->X} Y={member.ClassJobIcon->Y} W={member.ClassJobIcon->Width} H={member.ClassJobIcon->Height}");
 
+                    if (member.Collision != null)
+                        Row("  Collision", $"X={member.Collision->X} Y={member.Collision->Y} W={member.Collision->Width} H={member.Collision->Height}");
+                    if (member.ClickFlash != null)
+                        Row("  ClickFlash", $"X={member.ClickFlash->X} Y={member.ClickFlash->Y} W={member.ClickFlash->Width} H={member.ClickFlash->Height}");
+                    if (member.TargetGlow != null)
+                        Row("  TargetGlow", $"X={member.TargetGlow->X} Y={member.TargetGlow->Y} W={member.TargetGlow->Width} H={member.TargetGlow->Height}");
+
                     var hp = member.HPGaugeComponent != null ? member.HPGaugeComponent->OwnerNode : null;
                     Row("  HPGaugeComponent", hp != null ? $"X={hp->X} Y={hp->Y} W={hp->Width} H={hp->Height}" : "n/a");
 
